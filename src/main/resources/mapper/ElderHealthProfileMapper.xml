@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.ElderHealthProfileMapper">
+
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.ElderHealthProfile">
+        <id column="id" property="id"/>
+        <result column="elder_id" property="elderId"/>
+        <result column="blood_type" property="bloodType"/>
+        <result column="height" property="height"/>
+        <result column="weight" property="weight"/>
+        <result column="bmi" property="bmi"/>
+        <result column="allergies" property="allergies"/>
+        <result column="chronic_diseases" property="chronicDiseases"/>
+        <result column="surgical_history" property="surgicalHistory"/>
+        <result column="family_history" property="familyHistory"/>
+        <result column="smoking_history" property="smokingHistory"/>
+        <result column="drinking_history" property="drinkingHistory"/>
+        <result column="exercise_habit" property="exerciseHabit"/>
+        <result column="diet_preference" property="dietPreference"/>
+        <result column="emergency_contact_name" property="emergencyContactName"/>
+        <result column="emergency_contact_phone" property="emergencyContactPhone"/>
+        <result column="emergency_contact_relation" property="emergencyContactRelation"/>
+        <result column="primary_doctor" property="primaryDoctor"/>
+        <result column="primary_hospital" property="primaryHospital"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 查询老人的所有健康档案（返回列表） -->
+    <select id="selectByElderId" resultMap="BaseResultMap">
+        SELECT * FROM elder_health_profile
+        WHERE elder_id = #{elderId}
+        ORDER BY update_time DESC
+    </select>
+
+    <!-- 查询最新一条 -->
+    <select id="selectLatestByElderId" resultMap="BaseResultMap">
+        SELECT * FROM elder_health_profile
+        WHERE elder_id = #{elderId}
+        ORDER BY update_time DESC
+        LIMIT 1
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM elder_health_profile WHERE id = #{id}
+    </select>
+
+    <!-- 插入或更新 -->
+    <insert id="upsert" keyProperty="id" useGeneratedKeys="true">
+        INSERT INTO elder_health_profile (
+        elder_id, blood_type, height, weight, bmi,
+        allergies, chronic_diseases, surgical_history, family_history,
+        smoking_history, drinking_history, exercise_habit, diet_preference,
+        emergency_contact_name, emergency_contact_phone, emergency_contact_relation,
+        primary_doctor, primary_hospital, update_time
+        ) VALUES (
+        #{elderId}, #{bloodType}, #{height}, #{weight}, #{bmi},
+        #{allergies}, #{chronicDiseases}, #{surgicalHistory}, #{familyHistory},
+        #{smokingHistory}, #{drinkingHistory}, #{exerciseHabit}, #{dietPreference},
+        #{emergencyContactName}, #{emergencyContactPhone}, #{emergencyContactRelation},
+        #{primaryDoctor}, #{primaryHospital}, NOW()
+        )
+        ON DUPLICATE KEY UPDATE
+        blood_type = VALUES(blood_type),
+        height = VALUES(height),
+        weight = VALUES(weight),
+        bmi = VALUES(bmi),
+        allergies = VALUES(allergies),
+        chronic_diseases = VALUES(chronic_diseases),
+        surgical_history = VALUES(surgical_history),
+        family_history = VALUES(family_history),
+        smoking_history = VALUES(smoking_history),
+        drinking_history = VALUES(drinking_history),
+        exercise_habit = VALUES(exercise_habit),
+        diet_preference = VALUES(diet_preference),
+        emergency_contact_name = VALUES(emergency_contact_name),
+        emergency_contact_phone = VALUES(emergency_contact_phone),
+        emergency_contact_relation = VALUES(emergency_contact_relation),
+        primary_doctor = VALUES(primary_doctor),
+        primary_hospital = VALUES(primary_hospital),
+        update_time = NOW()
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        UPDATE elder_health_profile SET
+        blood_type = #{bloodType},
+        height = #{height},
+        weight = #{weight},
+        bmi = #{bmi},
+        allergies = #{allergies},
+        chronic_diseases = #{chronicDiseases},
+        surgical_history = #{surgicalHistory},
+        family_history = #{familyHistory},
+        smoking_history = #{smokingHistory},
+        drinking_history = #{drinkingHistory},
+        exercise_habit = #{exerciseHabit},
+        diet_preference = #{dietPreference},
+        emergency_contact_name = #{emergencyContactName},
+        emergency_contact_phone = #{emergencyContactPhone},
+        emergency_contact_relation = #{emergencyContactRelation},
+        primary_doctor = #{primaryDoctor},
+        primary_hospital = #{primaryHospital},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据老人ID删除 -->
+    <delete id="deleteByElderId">
+        DELETE FROM elder_health_profile WHERE elder_id = #{elderId}
+    </delete>
+
+    <!-- 根据ID删除 -->
+    <delete id="deleteById">
+        DELETE FROM elder_health_profile WHERE id = #{id}
+    </delete>
+
+</mapper>

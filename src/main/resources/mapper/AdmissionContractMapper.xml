@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.AdmissionContractMapper">
+
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.AdmissionContract">
+        <id column="id" property="id"/>
+        <result column="contract_no" property="contractNo"/>
+        <result column="elder_id" property="elderId"/>
+        <result column="bed_id" property="bedId"/>
+        <result column="contract_type" property="contractType"/>
+        <result column="care_level" property="careLevel"/>
+        <result column="monthly_fee" property="monthlyFee"/>
+        <result column="deposit" property="deposit"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="trial_end_date" property="trialEndDate"/>
+        <result column="sign_date" property="signDate"/>
+        <result column="signer_name" property="signerName"/>
+        <result column="signer_relation" property="signerRelation"/>
+        <result column="contract_file_url" property="contractFileUrl"/>
+        <result column="status" property="status"/>
+        <result column="termination_reason" property="terminationReason"/>
+        <result column="termination_date" property="terminationDate"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, contract_no, elder_id, bed_id, contract_type, care_level, monthly_fee,
+        deposit, start_date, end_date, trial_end_date, sign_date, signer_name,
+        signer_relation, contract_file_url, status, termination_reason,
+        termination_date, create_time, update_time
+    </sql>
+
+    <!-- ========== 原有 select 方法 ========== -->
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByContractNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE contract_no = #{contractNo}
+    </select>
+
+    <select id="selectByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE elder_id = #{elderId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE status = #{status}
+        ORDER BY end_date ASC
+    </select>
+
+    <select id="selectExpiringSoon" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE status = 1
+        AND end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+        ORDER BY end_date ASC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        <where>
+            <if test="elderId != null">AND elder_id = #{elderId}</if>
+            <if test="contractType != null">AND contract_type = #{contractType}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="contractNo != null and contractNo != ''">AND contract_no = #{contractNo}</if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectActiveByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE elder_id = #{elderId} AND status = 1
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO admission_contract (
+        contract_no, elder_id, bed_id, contract_type, care_level, monthly_fee,
+        deposit, start_date, end_date, trial_end_date, sign_date, signer_name,
+        signer_relation, contract_file_url, status, create_time
+        ) VALUES (
+        #{contractNo}, #{elderId}, #{bedId}, #{contractType}, #{careLevel}, #{monthlyFee},
+        #{deposit}, #{startDate}, #{endDate}, #{trialEndDate}, #{signDate}, #{signerName},
+        #{signerRelation}, #{contractFileUrl}, #{status}, NOW()
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE admission_contract
+        SET bed_id = #{bedId},
+        contract_type = #{contractType},
+        care_level = #{careLevel},
+        monthly_fee = #{monthlyFee},
+        deposit = #{deposit},
+        start_date = #{startDate},
+        end_date = #{endDate},
+        trial_end_date = #{trialEndDate},
+        sign_date = #{signDate},
+        signer_name = #{signerName},
+        signer_relation = #{signerRelation},
+        contract_file_url = #{contractFileUrl},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE admission_contract
+        SET status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="terminate">
+        UPDATE admission_contract
+        SET status = 3,
+        termination_reason = #{terminationReason},
+        termination_date = #{terminationDate},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM admission_contract WHERE id = #{id}
+    </delete>
+
+    <!-- ========== 新增 find 方法（调用原有的 select 方法）========== -->
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByContractNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE contract_no = #{contractNo}
+    </select>
+
+    <select id="findByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE elder_id = #{elderId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE status = #{status}
+        ORDER BY end_date ASC
+    </select>
+
+    <select id="findExpiringSoon" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE status = 1
+        AND end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+        ORDER BY end_date ASC
+    </select>
+
+    <select id="findList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        <where>
+            <if test="elderId != null">AND elder_id = #{elderId}</if>
+            <if test="contractType != null">AND contract_type = #{contractType}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="contractNo != null and contractNo != ''">AND contract_no = #{contractNo}</if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findActiveByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM admission_contract
+        WHERE elder_id = #{elderId} AND status = 1
+        LIMIT 1
+    </select>
+
+</mapper>

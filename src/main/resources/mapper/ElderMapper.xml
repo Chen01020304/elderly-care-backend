@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.ElderMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, code, name, gender, birthday, id_card, phone, emergency_contact, emergency_phone,
+        health_status, medical_history, allergy_info, dietary_restrictions, medication_info,
+        care_level, admission_date, discharge_date, bed_id, status, remark,
+        create_time, update_time, deleted
+    </sql>
+
+    <!-- 查询所有 -->
+    <select id="findAll" resultType="com.zhihui.elderly.entity.Elder">
+        SELECT <include refid="Base_Column_List"/>
+        FROM elder
+        WHERE deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="com.zhihui.elderly.entity.Elder">
+        SELECT <include refid="Base_Column_List"/>
+        FROM elder
+        WHERE id = #{id} AND deleted = 0
+    </select>
+
+    <!-- 条件查询 -->
+    <select id="findList" resultType="com.zhihui.elderly.entity.Elder">
+        SELECT <include refid="Base_Column_List"/>
+        FROM elder
+        WHERE deleted = 0
+        <if test="name != null and name != ''">
+            AND name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="gender != null">
+            AND gender = #{gender}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="bedId != null">
+            AND bed_id = #{bedId}
+        </if>
+        ORDER BY id DESC
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO elder (
+            code, name, gender, birthday, id_card, phone,
+            emergency_contact, emergency_phone, health_status, medical_history,
+            allergy_info, dietary_restrictions, medication_info, care_level,
+            admission_date, discharge_date, bed_id, status, remark
+        ) VALUES (
+                     #{code}, #{name}, #{gender}, #{birthday}, #{idCard}, #{phone},
+                     #{emergencyContact}, #{emergencyPhone}, #{healthStatus}, #{medicalHistory},
+                     #{allergyInfo}, #{dietaryRestrictions}, #{medicationInfo}, #{careLevel},
+                     #{admissionDate}, #{dischargeDate}, #{bedId}, #{status}, #{remark}
+                 )
+    </insert>
+
+    <!-- 修改 -->
+    <update id="update">
+        UPDATE elder
+        <set>
+            <if test="code != null">code = #{code},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="birthday != null">birthday = #{birthday},</if>
+            <if test="idCard != null">id_card = #{idCard},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="emergencyContact != null">emergency_contact = #{emergencyContact},</if>
+            <if test="emergencyPhone != null">emergency_phone = #{emergencyPhone},</if>
+            <if test="healthStatus != null">health_status = #{healthStatus},</if>
+            <if test="medicalHistory != null">medical_history = #{medicalHistory},</if>
+            <if test="allergyInfo != null">allergy_info = #{allergyInfo},</if>
+            <if test="dietaryRestrictions != null">dietary_restrictions = #{dietaryRestrictions},</if>
+            <if test="medicationInfo != null">medication_info = #{medicationInfo},</if>
+            <if test="careLevel != null">care_level = #{careLevel},</if>
+            <if test="admissionDate != null">admission_date = #{admissionDate},</if>
+            <if test="dischargeDate != null">discharge_date = #{dischargeDate},</if>
+            <if test="bedId != null">bed_id = #{bedId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 逻辑删除 -->
+    <update id="deleteById">
+        UPDATE elder SET deleted = 1 WHERE id = #{id}
+    </update>
+
+    <!-- 根据床位ID查询 -->
+    <select id="findByBedId" resultType="com.zhihui.elderly.entity.Elder">
+        SELECT <include refid="Base_Column_List"/>
+        FROM elder
+        WHERE bed_id = #{bedId} AND deleted = 0 AND status = 1
+        LIMIT 1
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM elder WHERE deleted = 0
+    </select>
+
+    <select id="countLiving" resultType="int">
+        SELECT COUNT(*) FROM elder WHERE status = 1 AND deleted = 0
+    </select>
+
+    <select id="countDischarged" resultType="int">
+        SELECT COUNT(*) FROM elder WHERE status = 2 AND deleted = 0
+    </select>
+
+    <select id="countByCareLevel" resultType="java.util.HashMap">
+        SELECT care_level as careLevel, COUNT(*) as count
+        FROM elder
+        WHERE deleted = 0 AND care_level IS NOT NULL
+        GROUP BY care_level
+    </select>
+
+</mapper>

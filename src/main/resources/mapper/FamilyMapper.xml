@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.FamilyMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, elder_id, name, relation, phone, password, is_primary,
+        avatar, status, last_login_time, create_time, update_time
+    </sql>
+
+    <!-- 联表查询字段 -->
+    <sql id="Join_Column_List">
+        f.id, f.elder_id, f.name, f.relation, f.phone, f.password, f.is_primary,
+        f.avatar, f.status, f.last_login_time, f.create_time, f.update_time,
+        e.name as elder_name, e.code as elder_code
+    </sql>
+
+    <!-- 查询所有家属 -->
+    <select id="findAll" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Join_Column_List"/>
+        FROM family f
+        LEFT JOIN elder e ON f.elder_id = e.id
+        ORDER BY f.id DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Join_Column_List"/>
+        FROM family f
+        LEFT JOIN elder e ON f.elder_id = e.id
+        WHERE f.id = #{id}
+    </select>
+
+    <!-- 根据老人ID查询 -->
+    <select id="findByElderId" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Base_Column_List"/>
+        FROM family
+        WHERE elder_id = #{elderId}
+        ORDER BY is_primary DESC, id
+    </select>
+
+    <!-- 根据手机号查询 -->
+    <select id="findByPhone" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Base_Column_List"/>
+        FROM family
+        WHERE phone = #{phone} AND status = 1
+        LIMIT 1
+    </select>
+
+    <!-- 条件查询 -->
+    <select id="findList" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Join_Column_List"/>
+        FROM family f
+        LEFT JOIN elder e ON f.elder_id = e.id
+        WHERE 1=1
+        <if test="name != null and name != ''">
+            AND f.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND f.phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        <if test="elderId != null">
+            AND f.elder_id = #{elderId}
+        </if>
+        <if test="isPrimary != null">
+            AND f.is_primary = #{isPrimary}
+        </if>
+        <if test="status != null">
+            AND f.status = #{status}
+        </if>
+        ORDER BY f.id DESC
+    </select>
+
+    <!-- 查询主联系人 -->
+    <select id="findPrimaryByElderId" resultType="com.zhihui.elderly.entity.Family">
+        SELECT <include refid="Base_Column_List"/>
+        FROM family
+        WHERE elder_id = #{elderId} AND is_primary = 1 AND status = 1
+        LIMIT 1
+    </select>
+
+    <!-- 新增家属 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO family (
+            elder_id, name, relation, phone, password,
+            is_primary, avatar, status
+        ) VALUES (
+                     #{elderId}, #{name}, #{relation}, #{phone}, #{password},
+                     #{isPrimary}, #{avatar},
+                     COALESCE(#{status}, 1)
+                 )
+    </insert>
+
+    <!-- 修改家属 -->
+    <update id="update">
+        UPDATE family
+        <set>
+            <if test="elderId != null">elder_id = #{elderId},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="relation != null">relation = #{relation},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="isPrimary != null">is_primary = #{isPrimary},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新登录时间 -->
+    <update id="updateLoginTime">
+        UPDATE family
+        SET last_login_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 重置其他家属的非主联系人状态 -->
+    <update id="resetPrimaryByElderId">
+        UPDATE family
+        SET is_primary = 0
+        WHERE elder_id = #{elderId}
+          AND id != #{excludeId}
+    </update>
+
+    <!-- 删除家属 -->
+    <delete id="deleteById">
+        DELETE FROM family WHERE id = #{id}
+    </delete>
+
+    <!-- 根据老人ID删除所有家属 -->
+    <delete id="deleteByElderId">
+        DELETE FROM family WHERE elder_id = #{elderId}
+    </delete>
+
+    <!-- 统计家属数量 -->
+    <select id="countByElderId" resultType="int">
+        SELECT COUNT(*) FROM family WHERE elder_id = #{elderId}
+    </select>
+
+</mapper>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zhihui.elderly.mapper.AdminMapper">
+
+    <!-- 1. 结果映射：添加 admin_no 字段 -->
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.Admin">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="admin_no" property="adminNo" jdbcType="VARCHAR"/>
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="password" property="password" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="role" property="role" jdbcType="INTEGER"/>
+        <result column="phone" property="phone" jdbcType="VARCHAR"/>
+        <result column="avatar" property="avatar" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="last_login_ip" property="lastLoginIp" jdbcType="VARCHAR"/>
+        <result column="last_login_time" property="lastLoginTime" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 2. 通用查询列：添加 admin_no -->
+    <sql id="Base_Column_List">
+        id,
+        admin_no,
+        username,
+        password,
+        name,
+        role,
+        phone,
+        avatar,
+        status,
+        last_login_ip,
+        last_login_time,
+        create_time,
+        update_time
+    </sql>
+
+    <!-- 3. 根据用户名查询管理员（用于登录） -->
+    <select id="selectByUsername" resultMap="BaseResultMap" parameterType="string">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM admin
+        WHERE username = #{username}
+    </select>
+
+    <!-- 4. 根据ID查询管理员 -->
+    <select id="selectById" resultMap="BaseResultMap" parameterType="int">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM admin
+        WHERE id = #{id}
+    </select>
+
+    <!-- 5. 查询最大ID（用于生成admin_no） -->
+    <select id="selectMaxId" resultType="java.lang.Integer">
+        SELECT MAX(id) FROM admin
+    </select>
+
+    <!-- 6. 插入新管理员（自动生成 admin_no）- 这是关键修改 -->
+    <insert id="insert" parameterType="com.zhihui.elderly.entity.Admin" useGeneratedKeys="true" keyProperty="id">
+        <selectKey keyProperty="adminNo" resultType="string" order="BEFORE">
+            SELECT CONCAT('ADMIN', LPAD(IFNULL(MAX(id), 0) + 1, 5, '0')) as adminNo FROM admin
+        </selectKey>
+        INSERT INTO admin (
+        admin_no,
+        username,
+        password,
+        name,
+        role,
+        phone,
+        avatar,
+        status,
+        create_time,
+        update_time
+        ) VALUES (
+        #{adminNo},
+        #{username},
+        #{password},
+        #{name},
+        #{role},
+        #{phone},
+        #{avatar},
+        #{status},
+        NOW(),
+        NOW()
+        )
+    </insert>
+
+    <!-- 7. 更新管理员信息 -->
+    <update id="update" parameterType="com.zhihui.elderly.entity.Admin">
+        UPDATE admin
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 8. 删除管理员 -->
+    <delete id="deleteById" parameterType="int">
+        DELETE FROM admin
+        WHERE id = #{id}
+    </delete>
+
+    <!-- 9. 更新登录信息 -->
+    <update id="updateLoginInfo" parameterType="map">
+        UPDATE admin
+        SET
+        last_login_time = NOW()
+        <if test="ip != null and ip != ''">
+            , last_login_ip = #{ip}
+        </if>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 10. 查询所有管理员（分页用） -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM admin
+        ORDER BY id DESC
+    </select>
+
+    <!-- 11. 检查用户名是否存在（注册时用） -->
+    <select id="checkUsernameExist" resultType="int" parameterType="string">
+        SELECT COUNT(*)
+        FROM admin
+        WHERE username = #{username}
+    </select>
+
+</mapper>

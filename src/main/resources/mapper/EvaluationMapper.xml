@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.EvaluationMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, elder_id, family_id, family_name, nursing_score, meal_score,
+        environment_score, activity_score, avg_score, content, images,
+        is_anonymous, reply_content, reply_time, replier_id,
+        status, create_time, update_time
+    </sql>
+
+    <!-- 联表查询字段 -->
+    <sql id="Join_Column_List">
+        e.id, e.elder_id, e.family_id, e.family_name,
+        e.nursing_score, e.meal_score, e.environment_score, e.activity_score, e.avg_score,
+        e.content, e.images, e.is_anonymous, e.reply_content, e.reply_time, e.replier_id,
+        e.status, e.create_time, e.update_time,
+        el.name as elder_name, el.code as elder_code,
+        s.name as replier_name
+    </sql>
+
+    <!-- 查询所有 -->
+    <select id="findAll" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.id = #{id}
+    </select>
+
+    <!-- 根据老人ID查询 -->
+    <select id="findByElderId" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.elder_id = #{elderId}
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 根据家属ID查询 -->
+    <select id="findByFamilyId" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.family_id = #{familyId}
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 查询公开评价 -->
+    <select id="findPublicList" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.status = 1
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 查询最新评价 -->
+    <select id="findLatest" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.status = 1
+        ORDER BY e.create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 查询高分评价 -->
+    <select id="findHighScoreList" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE e.avg_score >= 4 AND e.status = 1
+        ORDER BY e.avg_score DESC, e.create_time DESC
+    </select>
+
+    <!-- 查询待回复评价 -->
+    <select id="findPendingReplyList" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE (e.reply_content IS NULL OR e.reply_content = '')
+        ORDER BY e.create_time ASC
+    </select>
+
+    <!-- 条件查询 -->
+    <select id="findList" resultType="com.zhihui.elderly.entity.Evaluation">
+        SELECT <include refid="Join_Column_List"/>
+        FROM evaluation e
+        LEFT JOIN elder el ON e.elder_id = el.id
+        LEFT JOIN staff s ON e.replier_id = s.id
+        WHERE 1=1
+        <if test="elderId != null">
+            AND e.elder_id = #{elderId}
+        </if>
+        <if test="familyId != null">
+            AND e.family_id = #{familyId}
+        </if>
+        <if test="status != null">
+            AND e.status = #{status}
+        </if>
+        <if test="minScore != null">
+            AND e.avg_score >= #{minScore}
+        </if>
+        <if test="hasReply != null and hasReply == true">
+            AND (e.reply_content IS NOT NULL AND e.reply_content != '')
+        </if>
+        <if test="hasReply != null and hasReply == false">
+            AND (e.reply_content IS NULL OR e.reply_content = '')
+        </if>
+        ORDER BY e.create_time DESC
+    </select>
+
+    <!-- 新增评价 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO evaluation (
+            elder_id, family_id, family_name,
+            nursing_score, meal_score, environment_score, activity_score, avg_score,
+            content, images, is_anonymous, status
+        ) VALUES (
+                     #{elderId}, #{familyId}, #{familyName},
+                     #{nursingScore}, #{mealScore}, #{environmentScore}, #{activityScore}, #{avgScore},
+                     #{content}, #{images}, #{isAnonymous},
+                     COALESCE(#{status}, 1)
+                 )
+    </insert>
+
+    <!-- 回复评价 -->
+    <update id="reply">
+        UPDATE evaluation
+        SET reply_content = #{replyContent},
+            reply_time = NOW(),
+            replier_id = #{replierId}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新状态 -->
+    <update id="updateStatus">
+        UPDATE evaluation
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除评价 -->
+    <delete id="deleteById">
+        DELETE FROM evaluation WHERE id = #{id}
+    </delete>
+
+    <!-- 统计老人评价数量 -->
+    <select id="countByElderId" resultType="int">
+        SELECT COUNT(*) FROM evaluation WHERE elder_id = #{elderId}
+    </select>
+
+    <!-- 统计家属评价数量 -->
+    <select id="countByFamilyId" resultType="int">
+        SELECT COUNT(*) FROM evaluation WHERE family_id = #{familyId}
+    </select>
+
+    <!-- 获取统计数据 -->
+    <select id="getStatistics" resultType="java.util.Map">
+        SELECT
+        COUNT(*) as total,
+        ROUND(AVG(avg_score), 1) as avgScore,
+        ROUND(AVG(nursing_score), 1) as avgNursingScore,
+        ROUND(AVG(meal_score), 1) as avgMealScore,
+        ROUND(AVG(environment_score), 1) as avgEnvironmentScore,
+        ROUND(AVG(activity_score), 1) as avgActivityScore,
+        SUM(CASE WHEN MONTH(create_time) = MONTH(CURDATE())
+        AND YEAR(create_time) = YEAR(CURDATE()) THEN 1 ELSE 0 END) as thisMonth,
+        SUM(CASE WHEN (reply_content IS NULL OR reply_content = '') THEN 1 ELSE 0 END) as pendingReply,
+        ROUND(
+        SUM(CASE WHEN avg_score >= 4 THEN 1 ELSE 0 END) * 100.0 / COUNT(*),
+        1
+        ) as positiveRate
+        FROM evaluation
+        <if test="elderId != null">
+            WHERE elder_id = #{elderId}
+        </if>
+    </select>
+
+    <!-- 获取评分分布 -->
+    <select id="getScoreDistribution" resultType="com.zhihui.elderly.mapper.EvaluationMapper$ScoreDistribution">
+        SELECT
+        FLOOR(avg_score) as scoreLevel,
+        COUNT(*) as count
+        FROM evaluation
+        <if test="elderId != null">
+            WHERE elder_id = #{elderId}
+        </if>
+        GROUP BY FLOOR(avg_score)
+        ORDER BY scoreLevel
+    </select>
+
+    <select id="countByDateRange" resultType="int">
+        SELECT COUNT(*) FROM evaluation
+        WHERE create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <select id="countGroupByDate" resultType="java.util.HashMap">
+        SELECT DATE(create_time) as date, COUNT(*) as count
+        FROM evaluation
+        WHERE create_time BETWEEN #{startDate} AND #{endDate}
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+</mapper>

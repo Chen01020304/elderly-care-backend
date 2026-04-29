@@ -1,0 +1,42 @@
+server:
+  port: 8081
+  address: 0.0.0.0
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/elderly_care_db?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.zhihui.elderly.entity
+  configuration:
+    map-underscore-to-camel-case: true  # 数据库下划线转驼峰
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL日志
+
+logging:
+  level:
+    com.zhihui.elderly: debug  # 打印debug日志
+
+
+# JWT配置
+jwt:
+  secret: zhihuiElderCareSecretKey2024  # 密钥，生产环境应该更复杂
+  expiration: 86400  # 过期时间，单位秒（24小时）
+
+file:
+  upload:
+    path: ./uploads/   # 使用相对路径，在项目根目录下
+  access:
+    url: /uploads/
+
+
+
+  jackson:
+    # 不指定固定格式，让 Jackson 自动识别 ISO 格式
+    date-format: ""
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false

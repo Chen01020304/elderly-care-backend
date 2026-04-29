@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.VisitorQrcodeMapper">
+
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.VisitorQrcode">
+        <id column="id" property="id"/>
+        <result column="qrcode_no" property="qrcodeNo"/>
+        <result column="elder_id" property="elderId"/>
+        <result column="elder_name" property="elderName"/>
+        <result column="elder_code" property="elderCode"/>
+        <result column="visitor_name" property="visitorName"/>
+        <result column="visitor_phone" property="visitorPhone"/>
+        <result column="visit_date" property="visitDate"/>
+        <result column="time_slot" property="timeSlot"/>
+        <result column="expire_time" property="expireTime"/>
+        <result column="use_time" property="useTime"/>
+        <result column="status" property="status"/>
+        <result column="qrcode_url" property="qrcodeUrl"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.zhihui.elderly.entity.VisitorQrcode" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO visitor_qrcode (
+        qrcode_no, elder_id, elder_name, elder_code,
+        visitor_name, visitor_phone, visit_date, time_slot,
+        expire_time, status, qrcode_url, create_time
+        ) VALUES (
+        #{qrcodeNo}, #{elderId}, #{elderName}, #{elderCode},
+        #{visitorName}, #{visitorPhone}, #{visitDate}, #{timeSlot},
+        #{expireTime}, #{status}, #{qrcodeUrl}, NOW()
+        )
+    </insert>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode WHERE id = #{id}
+    </select>
+
+    <!-- 根据编号查询 -->
+    <select id="findByNo" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode WHERE qrcode_no = #{qrcodeNo}
+    </select>
+
+    <!-- 根据老人ID查询 -->
+    <select id="findByElderId" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode
+        WHERE elder_id = #{elderId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询有效二维码 -->
+    <select id="findActiveByElderId" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode
+        WHERE elder_id = #{elderId} AND status = 1 AND expire_time > NOW()
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询所有二维码 -->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode
+        WHERE 1 = 1
+        <if test="elderId != null and elderId != ''">
+            AND elder_id = #{elderId}
+        </if>
+        <if test="visitorPhone != null and visitorPhone != ''">
+            AND visitor_phone LIKE CONCAT('%', #{visitorPhone}, '%')
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据日期范围查询 -->
+    <select id="findByDateRange" resultMap="BaseResultMap">
+        SELECT * FROM visitor_qrcode
+        WHERE visit_date BETWEEN #{startDate} AND #{endDate}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 更新状态 -->
+    <update id="updateStatus">
+        UPDATE visitor_qrcode
+        SET status = #{status}
+        <if test="useTime != null">
+            , use_time = #{useTime}
+        </if>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计各状态数量 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM visitor_qrcode
+        <if test="status != null">
+            WHERE status = #{status}
+        </if>
+    </select>
+
+    <!-- 过期失效二维码 -->
+    <update id="expireInvalidQrcodes">
+        UPDATE visitor_qrcode
+        SET status = 3
+        WHERE status = 1 AND expire_time &lt; NOW()
+    </update>
+
+</mapper>

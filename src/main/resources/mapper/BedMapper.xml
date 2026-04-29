@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.BedMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, bed_no, room_no, floor, building, bed_type, status,
+        current_elder_id, check_in_date, expected_check_out,
+        has_windows, has_toilet, price, remark,
+        create_time, update_time
+    </sql>
+
+    <!-- 联表查询字段（带老人信息） -->
+    <sql id="Join_Column_List">
+        b.id, b.bed_no, b.room_no, b.floor, b.building, b.bed_type, b.status,
+        b.current_elder_id, b.check_in_date, b.expected_check_out,
+        b.has_windows, b.has_toilet, b.price, b.remark,
+        b.create_time, b.update_time,
+        e.name as elder_name, e.code as elder_code
+    </sql>
+
+    <!-- 查询所有床位 -->
+    <select id="findAll" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Base_Column_List"/>
+        FROM bed
+        ORDER BY building, floor, bed_no
+    </select>
+
+    <!-- 查询所有床位（联表） -->
+    <select id="findAllWithElder" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Join_Column_List"/>
+        FROM bed b
+        LEFT JOIN elder e ON b.current_elder_id = e.id AND e.deleted = 0
+        ORDER BY b.building, b.floor, b.bed_no
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Base_Column_List"/>
+        FROM bed
+        WHERE id = #{id}
+    </select>
+
+    <!-- 条件查询 -->
+    <select id="findList" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Join_Column_List"/>
+        FROM bed b
+        LEFT JOIN elder e ON b.current_elder_id = e.id AND e.deleted = 0
+        WHERE 1=1
+        <if test="building != null and building != ''">
+            AND b.building = #{building}
+        </if>
+        <if test="floor != null">
+            AND b.floor = #{floor}
+        </if>
+        <if test="status != null">
+            AND b.status = #{status}
+        </if>
+        <if test="bedType != null">
+            AND b.bed_type = #{bedType}
+        </if>
+        <if test="roomNo != null and roomNo != ''">
+            AND b.room_no LIKE CONCAT('%', #{roomNo}, '%')
+        </if>
+        ORDER BY b.building, b.floor, b.bed_no
+    </select>
+
+    <!-- 根据楼栋和楼层查询 -->
+    <select id="findByBuildingAndFloor" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Join_Column_List"/>
+        FROM bed b
+        LEFT JOIN elder e ON b.current_elder_id = e.id AND e.deleted = 0
+        WHERE b.building = #{building}
+        <if test="floor != null">
+            AND b.floor = #{floor}
+        </if>
+        ORDER BY b.bed_no
+    </select>
+
+    <!-- 查询空闲床位 -->
+    <select id="findAvailableBeds" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Base_Column_List"/>
+        FROM bed
+        WHERE status = 1
+        ORDER BY building, floor, bed_no
+    </select>
+
+    <!-- 新增床位 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO bed (
+            bed_no, room_no, floor, building, bed_type, status,
+            has_windows, has_toilet, price, remark
+        ) VALUES (
+                     #{bedNo}, #{roomNo}, #{floor}, #{building}, #{bedType}, #{status},
+                     #{hasWindows}, #{hasToilet}, #{price}, #{remark}
+                 )
+    </insert>
+
+    <!-- 修改床位 -->
+    <update id="update">
+        UPDATE bed
+        <set>
+            <if test="bedNo != null">bed_no = #{bedNo},</if>
+            <if test="roomNo != null">room_no = #{roomNo},</if>
+            <if test="floor != null">floor = #{floor},</if>
+            <if test="building != null">building = #{building},</if>
+            <if test="bedType != null">bed_type = #{bedType},</if>
+            <if test="hasWindows != null">has_windows = #{hasWindows},</if>
+            <if test="hasToilet != null">has_toilet = #{hasToilet},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新床位状态（分配/释放床位） -->
+    <update id="updateStatus">
+        UPDATE bed
+        SET status = #{status},
+            current_elder_id = #{currentElderId},
+            check_in_date = CASE WHEN #{status} = 2 AND #{currentElderId} IS NOT NULL
+                                     THEN NOW() ELSE check_in_date END,
+            expected_check_out = NULL
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除床位 -->
+    <update id="deleteById">
+        DELETE FROM bed WHERE id = #{id}
+    </update>
+
+    <!-- 根据老人ID查询床位 -->
+    <select id="findByElderId" resultType="com.zhihui.elderly.entity.Bed">
+        SELECT <include refid="Base_Column_List"/>
+        FROM bed
+        WHERE current_elder_id = #{elderId} AND status = 2
+        LIMIT 1
+    </select>
+
+    <!-- 统计各状态床位数量 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM bed WHERE status = #{status}
+    </select>
+
+    <!-- 获取所有楼栋列表 -->
+    <select id="findAllBuildings" resultType="string">
+        SELECT DISTINCT building FROM bed ORDER BY building
+    </select>
+
+    <!-- 获取某楼栋的所有楼层 -->
+    <select id="findFloorsByBuilding" resultType="int">
+        SELECT DISTINCT floor FROM bed
+        WHERE building = #{building}
+        ORDER BY floor
+    </select>
+
+
+
+    <select id="countGroupByStatus" resultType="java.util.HashMap">
+        SELECT status, COUNT(*) as count
+        FROM bed
+        GROUP BY status
+    </select>
+
+    <select id="countByBuilding" resultType="java.util.HashMap">
+        SELECT building, COUNT(*) as count
+        FROM bed
+        GROUP BY building
+    </select>
+
+    <select id="countByFloor" resultType="java.util.HashMap">
+        SELECT floor, COUNT(*) as count
+        FROM bed
+        WHERE floor IS NOT NULL
+        GROUP BY floor
+        ORDER BY floor ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.HealthMonitorMapper">
+
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.HealthMonitor">
+        <id column="id" property="id"/>
+        <result column="elder_id" property="elderId"/>
+        <result column="monitor_type" property="monitorType"/>
+        <result column="monitor_value" property="monitorValue"/>
+        <result column="unit" property="unit"/>
+        <result column="monitor_time" property="monitorTime"/>
+        <result column="record_time" property="recordTime"/>
+        <result column="recorder_id" property="recorderId"/>
+        <result column="recorder_name" property="recorderName"/>
+        <result column="notes" property="notes"/>
+        <result column="is_abnormal" property="isAbnormal"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, elder_id, monitor_type, monitor_value, unit, monitor_time,
+        record_time, recorder_id, recorder_name, notes, is_abnormal
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE elder_id = #{elderId}
+        ORDER BY monitor_time DESC
+    </select>
+
+    <select id="selectByElderIdAndType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE elder_id = #{elderId}
+        AND monitor_type = #{monitorType}
+        ORDER BY monitor_time DESC
+    </select>
+
+    <select id="selectByDateRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE elder_id = #{elderId}
+        <if test="startDate != null">
+            AND monitor_time >= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND monitor_time &lt;= #{endDate}
+        </if>
+        ORDER BY monitor_time DESC
+    </select>
+
+    <select id="selectLatest" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE elder_id = #{elderId}
+        ORDER BY monitor_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectAbnormal" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM health_monitor
+        WHERE elder_id = #{elderId} AND is_abnormal = 1
+        ORDER BY monitor_time DESC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO health_monitor (
+        elder_id, monitor_type, monitor_value, unit, monitor_time,
+        record_time, recorder_id, recorder_name, notes, is_abnormal
+        ) VALUES (
+        #{elderId}, #{monitorType}, #{monitorValue}, #{unit}, #{monitorTime},
+        #{recordTime}, #{recorderId}, #{recorderName}, #{notes}, #{isAbnormal}
+        )
+    </insert>
+
+    <insert id="batchInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO health_monitor (
+        elder_id, monitor_type, monitor_value, unit, monitor_time,
+        record_time, recorder_id, recorder_name, notes, is_abnormal
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.elderId}, #{item.monitorType}, #{item.monitorValue}, #{item.unit}, #{item.monitorTime},
+            NOW(), #{item.recorderId}, #{item.recorderName}, #{item.notes}, #{item.isAbnormal}
+            )
+        </foreach>
+    </insert>
+
+    <update id="update">
+        UPDATE health_monitor
+        SET monitor_type = #{monitorType},
+        monitor_value = #{monitorValue},
+        unit = #{unit},
+        monitor_time = #{monitorTime},
+        notes = #{notes},
+        is_abnormal = #{isAbnormal}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM health_monitor WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByElderId">
+        DELETE FROM health_monitor WHERE elder_id = #{elderId}
+    </delete>
+
+    <select id="countAbnormal" resultType="int">
+        SELECT COUNT(*) FROM health_monitor
+        WHERE elder_id = #{elderId} AND is_abnormal = 1
+    </select>
+
+    <select id="countByType" resultType="java.util.HashMap">
+        SELECT monitor_type as monitorType, COUNT(*) as count
+        FROM health_monitor
+        WHERE elder_id = #{elderId}
+        GROUP BY monitor_type
+    </select>
+
+</mapper>

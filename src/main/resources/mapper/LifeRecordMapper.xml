@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.LifeRecordMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, elder_id, record_type, title, content, images, video_url,
+        publisher_id, publisher_name, record_time, publish_time,
+        like_count, comment_count, create_time, update_time
+    </sql>
+
+    <!-- 联表查询字段 -->
+    <sql id="Join_Column_List">
+        r.id, r.elder_id, r.record_type, r.title, r.content, r.images, r.video_url,
+        r.publisher_id, r.publisher_name, r.record_time, r.publish_time,
+        r.like_count, r.comment_count, r.create_time, r.update_time,
+        e.name as elder_name, e.code as elder_code
+    </sql>
+
+    <!-- 查询所有 -->
+    <select id="findAll" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="findById" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.id = #{id}
+    </select>
+
+    <!-- 根据老人ID查询 -->
+    <select id="findByElderId" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.elder_id = #{elderId}
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 根据老人ID和时间范围查询 -->
+    <select id="findByElderIdAndDateRange" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.elder_id = #{elderId}
+        AND r.record_time BETWEEN #{startDate} AND #{endDate}
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 根据类型查询 -->
+    <select id="findByType" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.record_type = #{recordType}
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 条件查询 -->
+    <select id="findList" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE 1=1
+        <if test="elderId != null">
+            AND r.elder_id = #{elderId}
+        </if>
+        <if test="recordType != null">
+            AND r.record_type = #{recordType}
+        </if>
+        <if test="title != null and title != ''">
+            AND r.title LIKE CONCAT('%', #{title}, '%')
+        </if>
+        <if test="publisherId != null">
+            AND r.publisher_id = #{publisherId}
+        </if>
+        <if test="recordTime != null">
+            AND DATE(r.record_time) = DATE(#{recordTime})
+        </if>
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 查询最新N条 -->
+    <select id="findLatest" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        ORDER BY r.record_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 查询老人最新N条 -->
+    <select id="findLatestByElderId" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.elder_id = #{elderId}
+        ORDER BY r.record_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 按年月查询 -->
+    <select id="findByYearMonth" resultType="com.zhihui.elderly.entity.LifeRecord">
+        SELECT <include refid="Join_Column_List"/>
+        FROM life_record r
+        LEFT JOIN elder e ON r.elder_id = e.id
+        WHERE r.elder_id = #{elderId}
+        AND YEAR(r.record_time) = #{year}
+        AND MONTH(r.record_time) = #{month}
+        ORDER BY r.record_time DESC
+    </select>
+
+    <!-- 新增记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO life_record (
+            elder_id, record_type, title, content, images, video_url,
+            publisher_id, publisher_name, record_time
+        ) VALUES (
+                     #{elderId}, #{recordType}, #{title}, #{content}, #{images}, #{videoUrl},
+                     #{publisherId}, #{publisherName},
+                     COALESCE(#{recordTime}, NOW())
+                 )
+    </insert>
+
+    <!-- 修改记录 -->
+    <update id="update">
+        UPDATE life_record
+        <set>
+            <if test="recordType != null">record_type = #{recordType},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="videoUrl != null">video_url = #{videoUrl},</if>
+            <if test="recordTime != null">record_time = #{recordTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除记录 -->
+    <delete id="deleteById">
+        DELETE FROM life_record WHERE id = #{id}
+    </delete>
+
+    <!-- 根据老人ID删除 -->
+    <delete id="deleteByElderId">
+        DELETE FROM life_record WHERE elder_id = #{elderId}
+    </delete>
+
+    <!-- 增加点赞数 -->
+    <update id="increaseLike">
+        UPDATE life_record
+        SET like_count = COALESCE(like_count, 0) + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 增加评论数 -->
+    <update id="increaseComment">
+        UPDATE life_record
+        SET comment_count = COALESCE(comment_count, 0) + 1
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计老人记录数量 -->
+    <select id="countByElderId" resultType="int">
+        SELECT COUNT(*) FROM life_record
+        WHERE elder_id = #{elderId}
+    </select>
+
+    <!-- 统计各类型数量 - 使用内部类 -->
+    <select id="countByType" resultType="com.zhihui.elderly.mapper.LifeRecordMapper$RecordTypeCount">
+        SELECT record_type as recordType, COUNT(*) as count
+        FROM life_record
+        <if test="elderId != null">
+            WHERE elder_id = #{elderId}
+        </if>
+        GROUP BY record_type
+    </select>
+
+</mapper>

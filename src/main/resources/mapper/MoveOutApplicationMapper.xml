@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zhihui.elderly.mapper.MoveOutApplicationMapper">
+
+    <resultMap id="BaseResultMap" type="com.zhihui.elderly.entity.MoveOutApplication">
+        <id column="id" property="id"/>
+        <result column="application_no" property="applicationNo"/>
+        <result column="elder_id" property="elderId"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="expected_move_out_date" property="expectedMoveOutDate"/>
+        <result column="reason" property="reason"/>
+        <result column="reason_type" property="reasonType"/>
+        <result column="status" property="status"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="auditor_id" property="auditorId"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="actual_move_out_date" property="actualMoveOutDate"/>
+        <result column="refund_amount" property="refundAmount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, application_no, elder_id, contract_id, expected_move_out_date,
+        reason, reason_type, status, audit_time, auditor_id, audit_remark,
+        actual_move_out_date, refund_amount, create_time, update_time
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByApplicationNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE application_no = #{applicationNo}
+    </select>
+
+    <select id="selectByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE elder_id = #{elderId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE status = #{status}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectPendingList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE status = 0
+        ORDER BY create_time ASC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO move_out_application (
+        application_no, elder_id, contract_id, expected_move_out_date,
+        reason, reason_type, status, create_time
+        ) VALUES (
+        #{applicationNo}, #{elderId}, #{contractId}, #{expectedMoveOutDate},
+        #{reason}, #{reasonType}, 0, NOW()
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE move_out_application
+        SET expected_move_out_date = #{expectedMoveOutDate},
+        reason = #{reason},
+        reason_type = #{reasonType},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="audit">
+        UPDATE move_out_application
+        SET status = #{status},
+        audit_time = NOW(),
+        auditor_id = #{auditorId},
+        audit_remark = #{auditRemark},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="cancel">
+        UPDATE move_out_application
+        SET status = 3, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="complete">
+        UPDATE move_out_application
+        SET status = 1,
+        actual_move_out_date = #{actualMoveOutDate},
+        refund_amount = #{refundAmount},
+        update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM move_out_application WHERE id = #{id}
+    </delete>
+    <!-- 在 MoveOutApplicationMapper.xml 中添加 -->
+
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByApplicationNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE application_no = #{applicationNo}
+    </select>
+
+    <select id="findByElderId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE elder_id = #{elderId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE status = #{status}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findPendingList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM move_out_application
+        WHERE status = 0
+        ORDER BY create_time ASC
+    </select>
+</mapper>
